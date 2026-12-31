@@ -21,9 +21,12 @@ export function CategoryProvider({ children }) {
         apiService.getAllTypeProducts()
       ]);
 
-      setCategories(categoriesData || []);
-      setBrands(brandsData || []);
-      setTypeProducts(typesData || []);
+      if (![categoriesData, brandsData, typesData].every(Array.isArray)) {
+        throw new Error("Unexpected catalog response format");
+      }
+      setCategories(categoriesData);
+      setBrands(brandsData);
+      setTypeProducts(typesData);
     } catch (error) {
       console.error('Error fetching category data:', error);
       setCategoryError('Failed to load categories, brands, or product types.');

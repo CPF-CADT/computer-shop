@@ -54,6 +54,12 @@ This project was developed by **G3 (SE GEN 10)**. Below are the team members:
 
 ---
 
+## API documentation
+
+[Live Swagger API docs](https://computer-shop-8rrh.onrender.com/api-docs/)
+
+Health endpoint [GET /health](https://computer-shop-8rrh.onrender.com/health).
+
 ## 🔧 System Design & API
 
 ### ⚙️ Architecture

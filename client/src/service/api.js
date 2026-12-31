@@ -395,7 +395,9 @@ export const apiService = {
       const response = await apiClient.get('product', {
         params: query_param,
       });
-      console.log("Sending query:", query_param);
+      if (!Array.isArray(response.data?.data)) {
+        throw new Error("Unexpected product response format");
+      }
       return response.data;
     } catch (error) {
       console.error('Failed to fetch products:', error.message);

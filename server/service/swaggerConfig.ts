@@ -9,10 +9,8 @@ const swaggerDefinition = {
     description: 'API documentation',
   },
   servers: [
-    {
-      url: 'http://localhost:3000', 
-      description: 'Development server',
-    },
+    { url: '/', description: 'Current server' },
+    { url: 'https://computer-shop-8rrh.onrender.com', description: 'Render backend' },
   ],
   components: {
       securitySchemes: {
@@ -28,7 +26,7 @@ const swaggerDefinition = {
 
 const options = {
   swaggerDefinition,
-  apis: [path.join(__dirname, '../controller/*.{ts,js}')],
+  apis: [path.join(__dirname, '../controller/*.{ts,js}'), path.join(__dirname, '../server.{ts,js}')],
 };
 
 export const swaggerSpec = swaggerJSDoc(options);

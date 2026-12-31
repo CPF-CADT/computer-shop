@@ -27,6 +27,29 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+/**
+ * @swagger
+ * /health:
+ *   get:
+ *     summary: Check backend health
+ *     tags: [Health]
+ *     security: []
+ *     responses:
+ *       200:
+ *         description: Backend is ready
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   example: ok
+ */
+app.get('/health', (_req, res) => {
+  res.status(200).json({ status: 'ok' });
+});
+
 export let telegramBotInstance: TelegramBot; 
 
 connectToDatabase()

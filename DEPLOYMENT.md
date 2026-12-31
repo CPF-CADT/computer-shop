@@ -60,6 +60,12 @@ Add the environment variable `VITE_API_URL` with the Render URL followed by
 The client configuration includes a rewrite for React routes such as
 `/build-pc`. Redeploy the client after changing its environment variables.
 
+## API documentation
+
+[Live Swagger API docs](https://computer-shop-8rrh.onrender.com/api-docs/)
+
+Set Render Health Check Path to `/health`.
+
 ## Demo admin
 
 Sign in at `/login` with `admin@techgear.com` and `Admin@123`. Staff login
