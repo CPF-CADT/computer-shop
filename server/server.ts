@@ -9,10 +9,9 @@ import { BrandRouter, categoryRouter, typeProducRouter } from './routes/category
 import { CartItemRouter } from './routes/cartItem.route';
 import { AddressRouter } from './routes/address.route';
 import ServiceRouter from './routes/service.route';
-import { userManagementRouter } from './routes/userManagement.route';
-import { recoveryDBRouter } from './routes/recovery.route';
 import { swaggerSpec } from './service/swaggerConfig';
 import { connectToDatabase } from './db/sequelize';
+import { seedCatalog } from './scripts/seedCatalog';
 import { TelegramBot } from './service/TelegramBot';
 import { PromotionRouter } from './routes/promotion.route';
 import { staffRouter } from './routes/staff.route';
@@ -31,12 +30,14 @@ app.use(express.json());
 export let telegramBotInstance: TelegramBot; 
 
 connectToDatabase()
+  .then(seedCatalog)
   .then(() => {
     console.log('Database connected successfully.');
 
     telegramBotInstance = new TelegramBot();
-    telegramBotInstance.startPolling();
-    console.log('Telegram Bot is polling for updates.');
+    if (process.env.TELEGRAM_BOT_TOKEN) {
+      telegramBotInstance.startPolling();
+    }
 
     app.get('/', (req, res) => {
       res.redirect('/api-docs/');
@@ -51,8 +52,12 @@ connectToDatabase()
     app.use('/api/cart-item',authenticateToken ,CartItemRouter);
     app.use('/api/address-customer',authenticateToken, AddressRouter);
     app.use('/api/checkout',authenticateToken, CheckoutRouter(telegramBotInstance));
-    app.use('/api/db',authenticateToken,authorize('admin'), userManagementRouter);
-    app.use('/api/recovery-db',authenticateToken,authorize('admin'), recoveryDBRouter);
+    app.use('/api/db', authenticateToken, authorize('admin'), (_req, res) => {
+      res.status(501).json({ message: 'Database server user management is unavailable with SQLite.' });
+    });
+    app.use('/api/recovery-db', authenticateToken, authorize('admin'), (_req, res) => {
+      res.status(501).json({ message: 'MySQL backup recovery is unavailable with SQLite.' });
+    });
     app.use('/api/service', ServiceRouter);
     app.use('/api/staff', staffRouter);
     app.use('/api/store-infor',authenticateToken,authorize('staff'), storeInforRouter);

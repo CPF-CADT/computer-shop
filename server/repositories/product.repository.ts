@@ -18,7 +18,7 @@ class ProductRepository {
   ): Promise<Product[] | null> {
     try {
       let query = 'SELECT * FROM productshowinformation';
-      const conditions: string[] = [];
+      const conditions: string[] = ['is_active = 1'];
       const replacements: Record<string, any> = {};
 
       if (nameProduct) {
@@ -56,7 +56,7 @@ class ProductRepository {
       }
 
       // Whitelist allowed sort columns (using names from your view)
-      const allowedSortColumns = ['price', 'name', 'category_title', 'brand_name','stock_quantity','last_restock_date']; 
+      const allowedSortColumns = ['price', 'name', 'category_title', 'brand_name','stock_quantity','last_restock_date','average_rating','buyer_count']; 
       if (!allowedSortColumns.includes(sortColumn)) {
         sortColumn = 'price'; 
       }
@@ -70,6 +70,8 @@ class ProductRepository {
       }
 
       query += ` ORDER BY ${sortColumn} ${sortType} `;
+      if (sortColumn === 'buyer_count') query += ', average_rating DESC, product_code ASC ';
+      if (sortColumn === 'average_rating') query += ', feedback_count DESC, product_code ASC ';
 
       query += 'LIMIT :limit OFFSET :offset ';
       replacements.limit = limit;
@@ -90,12 +92,12 @@ class ProductRepository {
     static async getOneProduct(productCode: string): Promise<Product | null> {
         try {
             const data = await sequelize.query(
-                'SELECT * FROM productshowinformation WHERE product_code = :id',{
+                'SELECT * FROM productshowinformation WHERE product_code = :id AND is_active = 1',{
                     replacements: { id: productCode },
                     type:QueryTypes.SELECT
                 }
             );
-            return toProductStructure(data[0]);
+            return data[0] ? toProductStructure(data[0]) : null;
         } catch (err) {
             throw err;
         }

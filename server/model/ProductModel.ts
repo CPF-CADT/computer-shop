@@ -46,6 +46,7 @@ export interface Product {
     image_path: string;
     price: Price;
     stock:number,
+    buyerCount: number,
     description: string;
     brand: Brand;
     category: Category;
@@ -65,6 +66,7 @@ export function toProductStructure(row: any): Product {
             currency: 'USD',
         },
         stock:row.stock_quantity,
+        buyerCount: Number(row.buyer_count || 0),
         description: row.description,
         brand: {
             id:row.brand_id,
