@@ -14,6 +14,7 @@ COPY package*.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/data ./data
+COPY --from=build /app/storage/shop.sqlite ./storage/shop.sqlite
 
 EXPOSE 3000
 CMD ["npm", "start"]
