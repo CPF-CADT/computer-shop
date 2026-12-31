@@ -8,7 +8,8 @@
     "start": "node dist/server.js",
     "seed:catalog": "node dist/scripts/seedCatalog.js",
     "test": "jest",
-    "build": "tsc"
+    "build": "tsc",
+    "build:render": "npm_config_build_from_source=true npm rebuild sqlite3 && npm run build"
   },
   "keywords": [],
   "author": "",

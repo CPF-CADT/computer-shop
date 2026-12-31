@@ -45,3 +45,6 @@ storage/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+
+# Runtime SQLite database
+storage/
