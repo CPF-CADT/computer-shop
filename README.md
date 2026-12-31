@@ -46,8 +46,8 @@ This project was developed by **G3 (SE GEN 10)**. Below are the team members:
 |------------------|-----------------------------------------|
 | Frontend         | React.js, Tailwind CSS                  |
 | Backend          | Node.js, Express.js, TypeScript         |
-| Database         | MySQL                                   |
-| Authentication   | JWT (JSON Web Tokens), bcrypt           |
+| Database         | SQLite, Sequelize                                   |
+| Authentication   | JWT (JSON Web Tokens)           |
 | Payments         | KHQR (Bakong Network)                   |
 | Notifications    | Telegram Bot API, InfoBip SMS API       |
 | File Upload      | Cloudinary                              |
@@ -67,48 +67,62 @@ Login/Register → Browse Products → View Details → Add to Cart → Checkout
 ## 🌐 Hosting & Deployment
 This project is hosted using a modern multi-service architecture to ensure scalability and performance:
 
-### **Database**
-MySQL hosted on **AWS RDS**
+### Backend and database
 
-### **Backend API**
-Hosted on **Render**
-* **URL**: [https://computer-shop-89hq.onrender.com](https://computer-shop-89hq.onrender.com)
+Deploy the Express backend to Render. SQLite is stored in the backend filesystem.
+The default path is `storage/shop.sqlite` relative to the backend working directory.
+Set `SQLITE_PATH` to change it.
 
-### **Frontend**
-Hosted on **Vercel**
-* **URL**: [https://computer-shop-henna.vercel.app/](https://computer-shop-henna.vercel.app/)
+For the demo, the filesystem can be ephemeral. A fresh deployment recreates the
+tables and imports the saved scraped catalog. Accounts, orders and
+other changes can be lost on restart or redeploy. No separate database service
+is required.
 
----
-## 🔄 Data Flow
-1.  The user interacts with the frontend application hosted on **Vercel**.
-2.  The frontend sends API requests to the backend server hosted on **Render**.
-3.  The backend communicates with the **MySQL** database on **AWS** to store and retrieve data.
-4.  On successful order payment, the backend triggers notifications via **Telegram** and **InfoBip SMS** services.
-5.  Payments are processed using the **Bakong KHQR system** integrated into the backend.
+### Frontend
 
-This architecture allows for independent scaling and maintenance of frontend, backend, and database components.
+Deploy the Vite client to Vercel with `VITE_API_URL` set to the backend API URL,
+for example `https://your-backend.onrender.com/api/`. This value is included at
+build time.
 
-## Run locally with Docker
+### Run locally
 
-Requirements: Docker Desktop or Docker Engine with Docker Compose.
+From `server`:
+
+```bash
+npm ci
+npm run build
+npm start
+```
+
+From `client`:
+
+```bash
+npm ci
+npm run dev
+```
+
+The backend defaults to port 3000. The client defaults to
+`http://localhost:3000/api/`. Set `JWT_SECRET` and configure integration
+credentials in `server/.env` as needed. The catalog seed needs no Cloudinary
+credentials.
+
+### Deploy with Docker locally
 
 ```bash
 docker compose up --build
 ```
 
-Then open:
+Open http://localhost:5173. The API is available at http://localhost:3002/api/.
+Removing the backend container also removes its SQLite file.
 
-- Frontend: http://localhost:5173
-- Backend API documentation: http://localhost:3000/api-docs
-- MySQL: `localhost:3306`
+### SQLite limitations
 
-The local MySQL schema is created automatically from the Sequelize models. Data is
-stored in the `mysql_data` Docker volume. To enable optional integrations such as
-Telegram, Cloudinary, or Bakong, copy `.env.docker.example` to `.env` and fill in
-the required values.
-
-Stop the application with `docker compose down`. Add `-v` only when you also want
-to delete the local database data.
+MySQL server account management and MySQL backup recovery endpoints return
+HTTP 501 with SQLite. Application customer and staff accounts remain in the
+application database. The seed inserts missing products and preserves existing
+product edits on startup. Scraped products without source prices are inactive.
+Stock quantities are demo values. See the [Scrapy notebook](tools/catalog-scraper/scrape_catalog.ipynb)
+for refreshing the catalog.
 
 ---
 ## 🙏 Acknowledgments
@@ -120,3 +134,23 @@ Special thanks to:
 - Mr. Thear Sophal, Database Lecturer  
 
 for their valuable guidance and support throughout this project.
+
+## Catalog seed
+
+Startup imports only `server/data/scraped-catalog.json`. The site does not
+provide stock quantities, so the importer uses one as a demo availability
+placeholder for priced products. Products without source prices remain inactive.
+Existing product edits are preserved on startup.
+
+To import locally after refreshing the notebook, run
+
+```bash
+cd server
+npm run build
+npm run seed:catalog
+```
+
+Top Products ranks by distinct buyers with delivered orders. The demo seed
+creates 10,000 synthetic buyers, orders and reviews using priced scraped
+products only. Reviews are labeled as demo reviews. With no orders, the
+ranking falls back to product code.

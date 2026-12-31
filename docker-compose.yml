@@ -5,9 +5,10 @@ services:
     env_file:
       - path: ./server/.env
         format: raw
+        required: false
     environment:
       PORT: 3000
-      DB_SYNC: "true"
+      SQLITE_PATH: /app/storage/shop.sqlite
     ports:
       - "3002:3000"
     restart: unless-stopped

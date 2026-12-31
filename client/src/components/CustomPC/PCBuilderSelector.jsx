@@ -20,12 +20,13 @@ export default function PCBuilderSelector({
     : 0;
 
   // Calculate which products to display on the current carousel page
-  const startIndex = currentPage * productsPerCarouselPage;
+  const page = Math.min(currentPage, Math.max(0, totalCarouselPages - 1));
+  const startIndex = page * productsPerCarouselPage;
   const endIndex = startIndex + productsPerCarouselPage;
   const displayedItems = items.slice(startIndex, endIndex);
 
   const handleNextCarouselPage = () => {
-    setCurrentPage((prevPage) => (prevPage + 1) % totalCarouselPages); // Loop back to start
+    setCurrentPage((prevPage) => (Math.min(prevPage, totalCarouselPages - 1) + 1) % totalCarouselPages); // Loop back to start
     // If you want it to stop at the end, use:
     // setCurrentPage((prevPage) => Math.min(prevPage + 1, totalCarouselPages - 1));
     if (scrollContainerRef.current) {
@@ -34,7 +35,7 @@ export default function PCBuilderSelector({
   };
 
   const handlePrevCarouselPage = () => {
-    setCurrentPage((prevPage) => (prevPage - 1 + totalCarouselPages) % totalCarouselPages); // Loop back to end
+    setCurrentPage((prevPage) => (Math.min(prevPage, totalCarouselPages - 1) - 1 + totalCarouselPages) % totalCarouselPages); // Loop back to end
     // If you want it to stop at the beginning, use:
     // setCurrentPage((prevPage) => Math.max(prevPage - 1, 0));
     if (scrollContainerRef.current) {
@@ -70,8 +71,10 @@ export default function PCBuilderSelector({
                   alt={item.name}
                   className="w-24 h-24 object-contain mb-2"
                 />
+                <div className="text-xs text-gray-500">{item.brand}</div>
                 <div className="font-medium text-base text-gray-900 text-center line-clamp-2">{item.name}</div>
                 <div className="text-sm text-gray-700 mt-1">${Number(item.price).toFixed(2)}</div>
+                {item.reviews > 0 && <div className="text-xs text-amber-700">★ {item.rating.toFixed(1)} ({item.reviews} reviews)</div>}
               </button>
             ))
           )}
@@ -100,7 +103,7 @@ export default function PCBuilderSelector({
 
       {selectedId && (
         <div className="mt-4 p-3 bg-orange-50 border border-orange-200 rounded-lg text-orange-700 text-sm">
-          **Selected:** {items.find((i) => i.id === selectedId)?.name}
+          Selected: {items.find((i) => i.id === selectedId)?.name}
         </div>
       )}
     </div>

@@ -1,182 +1,113 @@
-import React, { useState, useEffect, useCallback } from "react";
-import PCBuilderSelector from "./PCBuilderSelector";
-import PCBuilderSummary from "./PCBuilderSummary";
+import React, { useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
+import PCBuilderSelector from './PCBuilderSelector';
+import PCBuilderSummary from './PCBuilderSummary';
 import { apiService } from '../../service/api';
 import { useCart } from '../cart/CartContext';
 import { useAuth } from '../context/AuthContext';
-import { useCategory } from '../context/CategoryContext';
-import toast from 'react-hot-toast';
 
-const COMPONENT_API_MAPPING = [
-  { key: "cpu", label: "CPU", categoryTitle: "Processors", typeProductTitle: "CPU" },
-  { key: "gpu", label: "GPU", categoryTitle: "Graphics Cards", typeProductTitle: "Graphic Card" },
-  { key: "motherboard", label: "Motherboard", categoryTitle: "Motherboards", typeProductTitle: "Motherboard" },
-  { key: "ram", label: "RAM", categoryTitle: "Memory", typeProductTitle: "RAM" },
-  { key: "psu", label: "Power Supply", categoryTitle: "Power Supplies", typeProductTitle: "Power Supply" },
-  { key: "cooler", label: "Cooler", categoryTitle: "Cooling", typeProductTitle: "CPU Cooler" },
-  { key: "case", label: "Case", categoryTitle: "Cases", typeProductTitle: "PC Case" },
-  { key: "fan", label: "Fan", categoryTitle: "Cooling", typeProductTitle: "Case Fan" },
+const components = [
+  { key: 'cpu', label: 'CPU', category: 'Processors' },
+  { key: 'motherboard', label: 'Motherboard', category: 'Motherboards' },
+  { key: 'gpu', label: 'Graphics card', category: 'Graphics Cards' },
+  { key: 'ram', label: 'RAM', category: 'Memory' },
+  { key: 'storage', label: 'Storage', category: 'Storage' },
+  { key: 'psu', label: 'Power supply', category: 'Power Supplies' },
+  { key: 'cooler', label: 'CPU cooler', category: 'Cooling Systems' },
+  { key: 'case', label: 'PC case', category: 'Computer Cases' },
+  { key: 'fan', label: 'Case fan', category: 'Case Fans' },
 ];
 
 export default function PCBuilderPage() {
   const { addToCart } = useCart();
   const { user } = useAuth();
-  const customerId = user?.id;
-  const { loadingCategories, categoryError: categoryContextError } = useCategory();
-
-  const [productsData, setProductsData] = useState({});
-  const [selectedComponents, setSelectedComponents] = useState({});
-  const [promotions, setPromotions] = useState([]);
-  const [loadingStates, setLoadingStates] = useState({});
-  const [loadingPromotions, setLoadingPromotions] = useState(true);
-  const [apiError, setApiError] = useState(null);
-
-  const overallError = apiError || categoryContextError;
+  const [catalog, setCatalog] = useState({});
+  const [selected, setSelected] = useState({});
+  const [reload, setReload] = useState(0);
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
-    const fetchBuilderProducts = async () => {
-      setApiError(null);
-      const fetchedProducts = {};
-      const loadingMap = {};
-
-      await Promise.all(
-        COMPONENT_API_MAPPING.map(async (compType) => {
-          loadingMap[compType.key] = true;
-          setLoadingStates((prev) => ({ ...prev, ...loadingMap }));
-
-          try {
-            const response = await apiService.getProducts({
-              type_product: compType.typeProductTitle,
-              limit: 50,
-              sort: 'asc',
-              order_column: 'name',
-            });
-
-            fetchedProducts[compType.key] = response.data.map(p => ({
+    let current = true;
+    setCatalog({});
+    for (const component of components) {
+      apiService.getProducts({ category: component.category, limit: 100, sort: 'asc', order_column: 'name' })
+        .then((response) => {
+          if (!current) return;
+          const items = (response.data || []).filter((p) => Number(p.stock) > 0 && Number(p.price?.amount) > 0)
+            .map((p) => ({
               id: p.product_code,
               name: p.name,
-              price: p.price.amount,
+              price: Number(p.price.amount),
               image: p.image_path,
+              brand: p.brand?.name,
+              rating: Number(p.feedback?.rating || 0),
+              reviews: Number(p.feedback?.totalReview || 0),
               originalProduct: p,
             }));
-          } catch (err) {
-            console.error(`Failed to fetch ${compType.label} products:`, err);
-          } finally {
-            setLoadingStates((prev) => ({ ...prev, [compType.key]: false }));
-          }
+          setCatalog((prev) => ({ ...prev, [component.key]: { items } }));
         })
-      );
+        .catch(() => {
+          if (current) setCatalog((prev) => ({ ...prev, [component.key]: { error: true } }));
+        });
+    }
+    return () => { current = false; };
+  }, [reload]);
 
-      setProductsData(fetchedProducts);
-    };
+  const select = (key, id) => {
+    const item = catalog[key]?.items.find((entry) => entry.id === id);
+    if (item) setSelected((prev) => ({ ...prev, [key]: item }));
+  };
 
-    const fetchPromotions = async () => {
-      setLoadingPromotions(true);
-      try {
-        const fetchedPromotions = await apiService.getAllPromotions();
-        setPromotions(fetchedPromotions.data || []);
-      } catch (err) {
-        console.error("PC Builder Promotions Fetch Error:", err);
-      } finally {
-        setLoadingPromotions(false);
-      }
-    };
-
-    fetchBuilderProducts();
-    fetchPromotions();
-  }, []);
-
-  const handleSelect = useCallback((key, id) => {
-    const componentItems = productsData[key];
-    const item = componentItems ? componentItems.find((i) => i.id === id) : null;
-    setSelectedComponents((prev) => ({ ...prev, [key]: item }));
-  }, [productsData]);
-
-  const handleRemove = useCallback((key) => {
-    setSelectedComponents((prev) => {
-      const copy = { ...prev };
-      delete copy[key];
-      return copy;
+  const remove = (key) => {
+    setSelected((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
     });
-  }, []);
+  };
 
-  const handleAddToCart = useCallback(async () => {
-    if (!customerId) {
-      toast.error("Please log in to add items to your cart.");
+  const addBuild = async () => {
+    if (!user?.id) {
+      toast.error('Please log in to add items to your cart.');
       return;
     }
-
-    const selectedComponentsArray = Object.values(selectedComponents).filter(Boolean);
-    if (selectedComponentsArray.length === 0) {
-      toast.error("Please select at least one component to add to cart.");
-      return;
-    }
-
-    setLoadingStates((prev) => ({ ...prev, addToCart: true }));
-
+    setAdding(true);
     try {
-      const addPromises = selectedComponentsArray.map(async (item) => {
-        if (item && item.originalProduct) {
-          await addToCart({
-            ...item.originalProduct,
-            qty: 1,
-          });
-        } else {
-          throw new Error(`Invalid component selected for cart: ${item?.name || 'unknown'}`);
-        }
-      });
-
-      await Promise.all(addPromises);
-      toast.success("Selected components added to cart successfully!");
-    } catch (err) {
-      console.error("Failed to add components to cart:", err);
-      toast.error(err.message || "Failed to add components to cart. Please try again.");
+      for (const item of Object.values(selected)) {
+        await addToCart({ ...item.originalProduct, qty: 1 });
+      }
     } finally {
-      setLoadingStates((prev) => ({ ...prev, addToCart: false }));
+      setAdding(false);
     }
-  }, [addToCart, customerId, selectedComponents]);
+  };
 
-  const totalPrice = Object.values(selectedComponents).reduce(
-    (sum, item) => sum + (item ? Number(item.price) : 0),
-    0
-  );
-
-  const applicablePromotions = promotions.filter(promo => true);
-
-  if (overallError) {
-    return <div className="text-center py-20 text-xl font-semibold text-red-500">{overallError}</div>;
-  }
+  const total = Object.values(selected).reduce((sum, item) => sum + item.price, 0);
 
   return (
-    <div className="max-w-7xl mx-auto p-6 flex flex-col md:flex-row gap-8">
-      <div className="flex-1">
-        {COMPONENT_API_MAPPING.map((compType) => (
-          <div key={compType.key} className="mb-8">
-            <h2 className="text-lg font-semibold mb-2">{compType.label}</h2>
-
-            {loadingStates[compType.key] ? (
-              <div className="text-gray-500 text-sm">Loading {compType.label}...</div>
-            ) : (
-              <PCBuilderSelector
-                items={productsData[compType.key] || []}
-                title={compType.label}
-                onSelect={(id) => handleSelect(compType.key, id)}
-                selectedId={selectedComponents[compType.key]?.id}
-              />
-            )}
-          </div>
-        ))}
-      </div>
-
-      <div className="w-full md:w-80">
-        <PCBuilderSummary
-          selectedList={Object.entries(selectedComponents)}
-          totalPrice={totalPrice}
-          onRemove={handleRemove}
-          onAddToCart={handleAddToCart}
-          isAddToCartLoading={loadingStates.addToCart}
-          promotions={applicablePromotions}
-        />
+    <div className="max-w-7xl mx-auto p-6">
+      <h1 className="text-3xl font-bold mb-2">Build your PC</h1>
+      <p className="text-gray-600 mb-8">Choose components from the store catalog. Prices, stock and reviews include demo data. Check socket, memory and case compatibility before ordering.</p>
+      <div className="flex flex-col md:flex-row gap-8">
+        <div className="flex-1 min-w-0 space-y-6">
+          {components.map(({ key, label }) => (
+            <section key={key}>
+              {!catalog[key] ? <p className="text-gray-500">Loading {label}...</p> :
+                catalog[key].error ? (
+                  <div className="bg-white rounded-lg p-4">
+                    <p>Could not load {label}.</p>
+                    <button className="text-orange-600 underline" onClick={() => setReload((n) => n + 1)}>Retry</button>
+                  </div>
+                ) : (
+                  <PCBuilderSelector items={catalog[key].items} title={label}
+                    selectedId={selected[key]?.id} onSelect={(id) => select(key, id)} />
+                )}
+            </section>
+          ))}
+        </div>
+        <aside className="w-full md:w-80">
+          <PCBuilderSummary selectedList={Object.entries(selected)} totalPrice={total}
+            onRemove={remove} onAddToCart={addBuild} isAddToCartLoading={adding} />
+        </aside>
       </div>
     </div>
   );

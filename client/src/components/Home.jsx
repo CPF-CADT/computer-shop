@@ -7,6 +7,7 @@ import Categories from "./Categories";
 import Navigate from "./Navigate";
 import { OverlayHome, OverlayBrands } from "./Overlay";
 import HotProduct from "./Product/HotProduct";
+import TopProducts from "./Product/TopProducts";
 import ServiceProvide from "./Advertise/ServiceProvide";
 import BannerGPU from "./Advertise/BannerGPU";
 import GPU from "../assets/RTX3080.png";
@@ -215,6 +216,7 @@ export default function Home() {
               <Navigate />
             </div>
             <OverlayHome />
+            <TopProducts />
           </div>
         </div>
         <div className="flex flex-col mb-5">

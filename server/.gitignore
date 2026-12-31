@@ -39,3 +39,9 @@ pids/
 
 # Misc
 .env.*.local
+
+# SQLite runtime data
+storage/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
