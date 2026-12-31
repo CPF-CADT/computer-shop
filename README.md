@@ -46,8 +46,8 @@ This project was developed by **G3 (SE GEN 10)**. Below are the team members:
 |------------------|-----------------------------------------|
 | Frontend         | React.js, Tailwind CSS                  |
 | Backend          | Node.js, Express.js, TypeScript         |
-| Database         | MySQL                                   |
-| Authentication   | JWT (JSON Web Tokens), bcrypt           |
+| Database         | SQLite, Sequelize                                   |
+| Authentication   | JWT (JSON Web Tokens)           |
 | Payments         | KHQR (Bakong Network)                   |
 | Notifications    | Telegram Bot API, InfoBip SMS API       |
 | File Upload      | Cloudinary                              |
